@@ -1,0 +1,77 @@
+include:
+  # - local: "/ci_vars/rhel8.yml"
+  # - local: "/ci_vars/rhel9.yml"
+  # - local: "/ci_vars/ubuntu2004.yml"
+  # - local: "/ci_vars/ubuntu2204.yml"
+  - local: "/ci_vars/win2022.yml"
+  - local: "/ci_vars/win2019.yml"
+
+stages:
+   - build
+  # Will add this stages at a later time
+  # - validate
+  # - promote
+
+# Restrict pipeline creation to only fcap branch.
+workflow:
+  rules:
+    - if: $CI_COMMIT_BRANCH == "dhts" && ($CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "schedule")
+
+variables:
+  PACKER_LOG:
+    value: 0
+    description: "Enable additional Packer logging information"
+  PACKER_CACHE_DIR: "/images/packer_cache"
+  PACKER_BIN: "/usr/bin/packer"
+
+before_script:
+  - packer --version
+  - ansible --version
+  - echo -e "Process started via CI pipeline source -> $CI_PIPELINE_SOURCE for branch $CI_COMMIT_BRANCH"
+
+# ################################################################################
+# ################################ Build Function ################################
+# ################################################################################
+
+.build_image:
+  stage: build
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: always
+    - when: manual
+  tags:
+     - cpe-azure-docker 
+  image:
+    name: gitlab.dhe.duke.edu:4567/duke-health-cloud-platforms/azure-iac-modules/dhts-container-registry:2.22.0
+  retry: 0
+  artifacts:
+    reports:
+      dotenv: build.env
+  script:
+    # Establish branch-specific variables
+    - if [[ "$CI_COMMIT_BRANCH" == "master" ]]; then
+        export GIT_BRANCH="production";
+      else
+        export GIT_BRANCH="$CI_COMMIT_BRANCH";
+      fi
+    # Establish Azure image version
+    - export AZURE_IMAGE_VERSION=$(date +%y.%m.%d%H%M)
+    # Prepare Azure shared image gallery to ensure it exists and image definitions are created if required
+    - ansible-playbook ansible/prep_azure_sig.yml
+    - echo -e "Attempting to build image from $PACKER_TEMPLATE with vars $PACKER_VARS!"
+    - echo -e $PACKER_TEMPLATE " " $PACKER_VARS
+    # # Build image with packer from given vars/template
+    - $PACKER_BIN build -force -var-file="$PACKER_DIR/$PACKER_VARS" "$PACKER_DIR/$PACKER_TEMPLATE"
+    - cat manifest.json
+    # # Delete source Azure managed image since it is automatically added to the shared image gallery and is no longer needed
+    - ansible-playbook ansible/cleanup_azure_image.yml
+    # # Derive variables from manifest for future use
+    - AZURE_IMAGE_NAME=$(jq -r '.builds[] | select(.name=="azure-arm") | .artifact_id' manifest.json | cut -d "/" -f9)
+    - echo "AZURE_IMAGE_NAME=$AZURE_IMAGE_NAME" >> build.env
+    - echo "AZURE_IMAGE_VERSION=$AZURE_IMAGE_VERSION" >> build.env
+    - echo "IMAGE_OS=$(echo $AZURE_IMAGE_NAME | awk -F'_' '{print $1}')" >> build.env
+    # After image validates, promote to gold_image and clean up
+    # - echo -e "Promoting $AZURE_IMAGE_VERSION for $IMAGE_OS in Azure with gold_image tag"
+    # - ansible-playbook ansible/promote_azure.yml
+    
+

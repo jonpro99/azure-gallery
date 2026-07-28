@@ -1,0 +1,35 @@
+---
+- name: Cleaning up Azure source managed image
+  hosts: localhost
+  connection: local
+  gather_facts: no
+
+  vars:
+    azure_client_id: "{{ lookup('env', 'AZURE_CLIENT_ID') }}"
+    azure_client_secret: "{{ lookup('env', 'AZURE_CLIENT_SECRET') }}"
+    azure_subscription_id: "{{ lookup('env', 'AZURE_SUBSCRIPTION_ID') }}"
+    azure_tenant_id: "{{ lookup('env', 'AZURE_TENANT_ID') }}"
+    azure_sig_resource_group: "{{ lookup('env', 'AZURE_SIG_RESOURCE_GROUP') }}"
+    azure_image_name: "{{ lookup('env', 'AZURE_IMAGE_NAME') }}"
+
+  tasks:
+    - name: Getting Azure source managed image information
+      azure_rm_image_info:
+        client_id: "{{ azure_client_id }}"
+        secret: "{{ azure_client_secret }}"
+        subscription_id: "{{ azure_subscription_id }}"
+        tenant: "{{ azure_tenant_id }}"
+        resource_group: "{{ azure_sig_resource_group }}"
+        name: "{{ azure_image_name }}"
+      register: image_info
+
+    - name: Deleting Azure source managed image (No longer needed since added to SIG)
+      azure_rm_image:
+        client_id: "{{ azure_client_id }}"
+        secret: "{{ azure_client_secret }}"
+        subscription_id: "{{ azure_subscription_id }}"
+        tenant: "{{ azure_tenant_id }}"
+        resource_group: "{{ image_info.images.0.resource_group }}"
+        name: "{{ image_info.images.0.name }}"
+        source: "{{ image_info.images.0.source }}"
+        state: absent

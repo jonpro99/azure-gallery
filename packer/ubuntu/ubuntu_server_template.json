@@ -1,0 +1,75 @@
+{
+    "variables": {
+        "packer_dir": "{{env `PACKER_DIR`}}",
+        "git_branch": "{{env `GIT_BRANCH`}}",
+        "image_content": "{{env `IMAGE_CONTENT`}}",
+        "azure_subscription_id": "{{ env `AZURE_SUBSCRIPTION_ID` }}",
+        "azure_client_id": "{{ env `AZURE_CLIENT_ID` }}",
+        "azure_client_secret": "{{ env `AZURE_CLIENT_SECRET` }}",
+        "azure_region": "{{ env `AZURE_REGION` }}",
+        "azure_vnet_resource_group": "{{ env `AZURE_VNET_RESOURCE_GROUP` }}",
+        "azure_vnet": "{{ env `AZURE_VNET` }}",
+        "azure_subnet": "{{ env `AZURE_SUBNET` }}",
+        "azure_sig_resource_group": "{{ env `AZURE_SIG_RESOURCE_GROUP` }}",
+        "azure_image_gallery": "{{ env `AZURE_IMAGE_GALLERY` }}",
+        "azure_image_version": "{{ env `AZURE_IMAGE_VERSION` }}"
+    },
+    "builders": [
+        {
+            "type": "azure-arm",
+            "subscription_id" : "{{ user `azure_subscription_id` }}",
+            "client_id" : "{{ user `azure_client_id` }}",
+            "client_secret" : "{{ user `azure_client_secret` }}",    
+            "location": "{{ user `azure_region`}}",
+            "vm_size" : "Standard_B2s",
+            "os_type" : "Linux",
+            "image_publisher" : "canonical",
+            "image_offer" : "{{ user `azure_image_offer` }}",
+            "image_sku" : "{{ user `azure_image_sku` }}",
+            "virtual_network_resource_group_name": "{{ user `azure_vnet_resource_group` }}",
+            "virtual_network_name": "{{ user `azure_vnet` }}",
+            "virtual_network_subnet_name": "{{ user `azure_subnet` }}",
+            "shared_image_gallery_destination": {
+              "resource_group": "{{ user `azure_sig_resource_group` }}",
+              "gallery_name": "{{ user `azure_image_gallery` }}",
+              "image_name": "ubuntu{{ user `ubuntu_version` }}-{{ user `git_branch` }}",
+              "image_version": "{{ user `azure_image_version` }}",
+              "replication_regions": [
+                "East US 2",
+                "Central US"
+              ]
+            },
+            "shared_image_gallery_replica_count": 1,
+            "shared_gallery_image_version_exclude_from_latest": true,
+            "shared_image_gallery_timeout": "2h30m0s",
+            "managed_image_resource_group_name" : "{{ user `azure_sig_resource_group` }}",
+            "managed_image_name" : "ubuntu{{ user `ubuntu_version` }}-{{ user `git_branch` }}_{{isotime \"2006-01-02_15-04-05\"}}",
+            "azure_tags": {
+              "image_content": "ubuntu{{ user `ubuntu_version` }}-{{ user `git_branch` }}",
+              "ao-deployment": "packer"
+            }
+        }
+    ],
+    "provisioners": [
+        {
+            "type": "file",
+            "sources": [
+                "{{ user `packer_dir` }}/setup/ubuntu_setup.sh"
+            ],
+            "destination": "~/"
+        },
+        {
+            "type": "shell",
+            "remote_folder": "~",
+            "inline": [
+                "sudo bash ~/ubuntu_setup.sh"
+            ]
+        }
+    ],
+    "post-processors": [
+        {
+            "type": "manifest",
+            "output": "manifest.json"
+        }
+    ]
+}

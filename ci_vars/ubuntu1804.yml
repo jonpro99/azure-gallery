@@ -1,0 +1,20 @@
+################################## Build Stub ##################################
+
+build:ubuntu1804:
+  extends: .build_image
+  variables:
+    PACKER_DIR: "packer/ubuntu"
+    PACKER_TEMPLATE: "ubuntu_server_template.json"
+    PACKER_VARS: "ubuntu1804-gen2_vars.json"
+
+################################# Validate Stub ################################
+
+#val:ubuntu1804:azure:
+#  extends: .validate_azure
+#  needs: ["build:ubuntu1804"]
+
+################################# Promote Stub #################################
+
+#pro:ubuntu1804:azure:
+ # extends: .promote_azure
+ # needs: ["val:ubuntu1804:azure", "build:ubuntu1804"]

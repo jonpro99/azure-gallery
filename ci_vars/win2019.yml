@@ -1,0 +1,28 @@
+################################## Build Stub ##################################
+
+build:ws2019:
+  extends: .build_image
+  variables:
+    PACKER_DIR: "packer/windows"
+    PACKER_TEMPLATE: "windows_server_template.json"
+    PACKER_VARS: "WindowsServer2019-gen2_vars.json"
+    PROV_REPO: git+https://$DEPLOY_USER:$DEPLOY_TOKEN@gitlab.dhe.duke.edu/dhts-is/windows-provisioning.git
+    INSTALL_ALL_APPS: "true"
+
+################################# Validate Stub ################################
+# val:ws2019:aws:
+#   extends: .validate_aws
+#   needs: ["build:ws2019"]
+
+# val:ws2019:azure:
+#   extends: .validate_azure
+#   needs: ["build:ws2019"]
+
+# ################################# Promote Stub #################################
+# pro:ws2019:aws:
+#   extends: .promote_aws
+#   needs: ["val:ws2019:aws", "build:ws2019"]
+
+# pro:ws2019:azure:
+#   extends: .promote_azure
+#   needs: ["val:ws2019:azure", "build:ws2019"]

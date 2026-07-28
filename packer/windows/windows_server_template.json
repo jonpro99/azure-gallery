@@ -1,0 +1,117 @@
+{
+  "variables": {
+    "winrm_username": "{{ env `WINRM_USERNAME` }}",
+    "winrm_password": "{{ env `WINRM_PROVISIONING_PASSWORD` }}",
+    "packer_dir": "{{ env `PACKER_DIR` }}",
+    "git_branch": "{{ env `GIT_BRANCH` }}",
+    "install_all_apps": "{{ env `INSTALL_ALL_APPS` }}",
+    "azure_subscription_id": "{{ env `AZURE_SUBSCRIPTION_ID` }}",
+    "azure_client_id": "{{ env `AZURE_CLIENT_ID` }}",
+    "azure_client_secret": "{{ env `AZURE_CLIENT_SECRET` }}",
+    "azure_region": "{{ env `AZURE_REGION` }}",
+    "azure_vnet_resource_group": "{{ env `AZURE_VNET_RESOURCE_GROUP` }}",
+    "azure_vnet": "{{ env `AZURE_VNET` }}",
+    "azure_subnet": "{{ env `AZURE_SUBNET` }}",
+    "azure_sig_resource_group": "{{ env `AZURE_SIG_RESOURCE_GROUP` }}",
+    "azure_image_gallery": "{{ env `AZURE_IMAGE_GALLERY` }}",
+    "azure_image_version": "{{ env `AZURE_IMAGE_VERSION` }}"
+  },
+  "builders": [
+    {
+      "type": "azure-arm",
+      "subscription_id": "{{ user `azure_subscription_id` }}",
+      "client_id": "{{ user `azure_client_id` }}",
+      "client_secret": "{{ user `azure_client_secret` }}",
+      "build_resource_group_name": "ImageBuild",
+      "vm_size": "Standard_D4s_v5",
+      "os_type": "Windows",
+      "image_publisher": "{{ user `azure_image_publisher` }}",
+      "image_offer": "{{ user `azure_image_offer` }}",
+      "image_sku": "{{ user `azure_image_sku` }}",
+      "communicator": "winrm",
+      "winrm_username": "packer",
+      "winrm_password": "{{ user `winrm_password` }}",
+      "winrm_port": "5986",
+      "winrm_use_ssl": true,
+      "winrm_insecure": true,
+      "winrm_timeout": "30m",
+      "build_key_vault_name": "imagebuild-kv",
+      "virtual_network_resource_group_name": "{{ user `azure_vnet_resource_group` }}",
+      "virtual_network_name": "{{ user `azure_vnet` }}",
+      "virtual_network_subnet_name": "{{ user `azure_subnet` }}",
+      "shared_image_gallery_destination": {
+        "resource_group": "{{ user `azure_sig_resource_group` }}",
+        "gallery_name": "{{ user `azure_image_gallery` }}",
+        "image_name": "{{ user `windows_version` }}-{{ user `git_branch` }}",
+        "image_version": "{{ user `azure_image_version` }}",
+        "replication_regions": [
+          "East US 2",
+          "Central US"
+        ]
+      },
+      "shared_image_gallery_replica_count": 1,
+      "shared_gallery_image_version_exclude_from_latest": true,
+      "shared_image_gallery_timeout": "2h30m0s",
+      "managed_image_resource_group_name": "{{ user `azure_sig_resource_group` }}",
+      "managed_image_name": "ws{{ user `windows_version` }}-{{ user `git_branch` }}_{{isotime \"2006-01-02_15-04-05\"}}",
+      "azure_tags": {
+        "image_content": "ws{{ user `windows_version` }}-{{ user `git_branch` }}",
+        "ao-deployment": "packer"
+      }
+    }
+  ],
+  "provisioners": [
+    {
+      "type": "powershell",
+      "only": [
+        "azure-arm"
+      ],
+      "inline": [
+        "write-host \"Setting administrator password\"",
+        "net user Administrator {{ user `winrm_password` }} /add /expires:never",
+        "net localgroup administrators Administrator /add"
+      ]
+    },
+    {
+      "type": "file",
+      "source": "{{ user `packer_dir` }}/setup/CIS_Hardening.ps1",
+      "destination": "C:\\Temp\\CIS_Hardening.ps1"
+    },
+    {
+      "type": "file",
+      "source": "{{ user `packer_dir` }}/setup/InstallAgents.ps1",
+      "destination": "C:\\Temp\\InstallAgents.ps1"
+    },
+    {
+      "type": "powershell",
+      "inline": [
+        "winrm quickconfig -q",
+        "Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force",
+        "Set-PSRepository -Name PSGallery -InstallationPolicy Trusted",
+        "Install-Module -Name SecurityPolicyDsc -Verbose",
+        "Install-Module -Name AuditPolicyDsc -Verbose",
+        "Install-Module -Name NetworkingDsc -Verbose",
+        "New-Item -ItemType Directory -Path C:\\Temp -Force",
+        "powershell.exe -ExecutionPolicy Bypass -File C:\\temp\\CIS_Hardening.ps1",
+        "schtasks /create /tn \"FirstBootTask\" /tr 'powershell.exe -ExecutionPolicy Bypass -File C:\\Temp\\InstallAgents.ps1' /sc onstart /ru System /f"
+      ]
+    },
+    {
+      "type": "powershell",
+      "only": [
+        "azure-arm"
+      ],
+      "inline": [
+        "while ((Get-Service WindowsAzureGuestAgent).Status -ne 'Running') {Start-Sleep -s 5}",
+        "& $env:SystemRoot\\System32\\Sysprep\\Sysprep.exe /oobe /generalize /quiet /quit /mode:vm",
+        "while ($true) {$imageState = Get-ItemProperty HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Setup\\State | Select ImageState; if ($imageState.ImageState -ne 'IMAGE_STATE_GENERALIZE_RESEAL_TO_OOBE') {Write-Output $imageState.ImageState; Start-Sleep -s 10} else {break}}"
+      ]
+    }
+  ],
+  "post-processors": [
+    {
+      "type": "manifest",
+      "output": "manifest.json"
+    }
+  ]
+}

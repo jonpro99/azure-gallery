@@ -1,0 +1,6 @@
+{
+    "windows_version": "WindowsServer2019-gen2",
+    "azure_image_offer": "windowsserver-gen2preview",
+    "azure_image_sku": "2019-datacenter-gen2",
+    "azure_image_publisher": "MicrosoftWindowsServer"
+}

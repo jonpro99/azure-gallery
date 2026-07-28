@@ -1,0 +1,23 @@
+################################## Build Stub ##################################
+
+build:ws2022:
+  extends: .build_image
+  variables:
+    PACKER_DIR: "packer/windows"
+    PACKER_TEMPLATE: "windows_server_template.json"
+    PACKER_VARS: "WindowsServer2022-gen2_vars.json"
+    PROV_REPO: git+https://$DEPLOY_USER:$DEPLOY_TOKEN@gitlab.dhe.duke.edu/dhts-is/windows-provisioning.git
+    INSTALL_ALL_APPS: "true"
+
+################################# Validate Stub ################################
+
+# val:ws2022:azure:
+#   extends: .validate_azure
+#   needs: ["build:ws2022"]
+
+# ################################# Promote Stub #################################
+
+# pro:ws2022:azure:
+#   extends: .promote_azure
+#   needs: ["val:ws2022:azure", "build:ws2022"]
+

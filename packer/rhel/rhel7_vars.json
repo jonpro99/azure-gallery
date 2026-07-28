@@ -1,0 +1,6 @@
+{
+    "rocky_version": "latest",
+    "azure_image_offer": "RHEL",
+    "azure_image_sku": "7lvm-gen2",
+    "azure_image_publisher": "duke"
+}

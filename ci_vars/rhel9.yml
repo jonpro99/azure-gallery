@@ -1,0 +1,21 @@
+################################## Build Stub ##################################
+
+build:rhel9:
+  extends: .build_image
+  variables:
+    PACKER_DIR: "packer/rhel"
+    PACKER_TEMPLATE: "rhel_server_template.json"
+    PACKER_VARS: "RedHat9-gen2_vars.json"
+
+################################# Validate Stub ################################
+
+# val:rhel9:azure:
+#   extends: .validate_azure
+#   needs: ["build:rhel9"]
+
+# ################################# Promote Stub #################################
+
+# pro:rhel9:azure:
+#   extends: .promote_azure
+#   needs: ["val:rhel9:azure", "build:rhel9"]
+

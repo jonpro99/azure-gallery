@@ -1,0 +1,143 @@
+---
+- name: Promote Azure Image
+  hosts: localhost
+  connection: local
+  gather_facts: no
+
+  vars:
+    azure_client_id: "{{ lookup('env', 'AZURE_CLIENT_ID') }}"
+    azure_client_secret: "{{ lookup('env', 'AZURE_CLIENT_SECRET') }}"
+    azure_subscription_id: "{{ lookup('env', 'AZURE_SUBSCRIPTION_ID') }}"
+    azure_tenant_id: "{{ lookup('env', 'AZURE_TENANT_ID') }}"
+    azure_sig_resource_group: "{{ lookup('env', 'AZURE_SIG_RESOURCE_GROUP') }}"
+    azure_image_gallery: "{{ lookup('env', 'AZURE_IMAGE_GALLERY') }}"
+    image_os: "{{ lookup('env', 'IMAGE_OS') }}"
+    azure_image_version: "{{ lookup('env', 'AZURE_IMAGE_VERSION') }}"
+    os_platform: "{{ lookup('env', 'PACKER_VARS') }}"
+    git_branch: "{{ lookup('env', 'GIT_BRANCH') }}"
+    show_affected_images: no
+
+  tasks:
+    - name: Saving operating system
+      set_fact:
+        operating_system: "{{ os_platform.split('_')[0]|lower }}"
+
+    - name: Getting gallery image versions of {{ image_os }}
+      azure_rm_galleryimageversion_info:
+        client_id: "{{ azure_client_id }}"
+        secret: "{{ azure_client_secret }}"
+        subscription_id: "{{ azure_subscription_id }}"
+        tenant: "{{ azure_tenant_id }}"
+        resource_group: "{{ azure_sig_resource_group }}"
+        gallery_name: "{{ azure_image_gallery }}"
+        gallery_image_name: "{{ operating_system }}-{{ git_branch }}"
+      register: gallery_image_versions
+
+    - name: Creating a list of image versions tagged with gold_image that will be demoted
+      set_fact:
+        demote_versions: "{{ demote_versions|default([]) + [ {'name': item.name, 'id': item.id} ] }}"
+      when: "'gold_image' in item.tags"
+      loop: "{{ gallery_image_versions.versions }}"
+
+    - name: Existing {{ image_os }} gold image versions ({{ demote_versions|length }} found)
+      debug:
+        var: demote_versions
+      when:
+        - demote_versions is defined
+        - show_affected_images|bool
+
+    - name: DEMOTE GALLERY IMAGE VERSIONS
+      block:
+        - name: Setting demotion end of life date to 60 days from today
+          set_fact:
+            demote_eol_date: "{{ lookup('pipe','date \"+%Y-%m-%d\" -d \"60 days\"') }}"
+
+        - name: Demoting previous gallery image versions of {{ image_os }} tagged with gold_image older than {{ demote_eol_date }}
+          azure_rm_galleryimageversion:
+            client_id: "{{ azure_client_id }}"
+            secret: "{{ azure_client_secret }}"
+            subscription_id: "{{ azure_subscription_id }}"
+            tenant: "{{ azure_tenant_id }}"
+            resource_group: "{{ azure_sig_resource_group }}"
+            gallery_name: "{{ azure_image_gallery }}"
+            gallery_image_name: "{{ image_os }}"
+            name: "{{ item.name }}"
+            publishing_profile:
+              end_of_life_date: "{{ demote_eol_date }}"
+              exclude_from_latest: yes
+              replica_count: 1
+              storage_account_type: Standard_LRS
+              target_regions:
+                - name: "East US 2"
+                  regionalReplicaCount: 1
+                  storageAccountType: Standard_LRS
+                - name: "Central US"
+                  regionalReplicaCount: 1
+                  storageAccountType: Standard_LRS
+            append_tags: yes
+            tags:
+              ao-deployment: packer
+              image_content: "{{ image_os }}"
+          loop: "{{ demote_versions }}"
+      when: demote_versions is defined
+
+    - name: Setting promotion end of life date to 90 days from today
+      set_fact:
+        promote_eol_date: "{{ lookup('pipe','date \"+%Y-%m-%d\" -d \"90 days\"') }}"
+
+    - name: Promoting gallery image version {{ azure_image_version }} of {{ image_os }} with gold_image tag
+      azure_rm_galleryimageversion:
+        client_id: "{{ azure_client_id }}"
+        secret: "{{ azure_client_secret }}"
+        subscription_id: "{{ azure_subscription_id }}"
+        tenant: "{{ azure_tenant_id }}"
+        resource_group: "{{ azure_sig_resource_group }}"
+        gallery_name: "{{ azure_image_gallery }}"
+        gallery_image_name: "{{ image_os }}"
+        name: "{{ azure_image_version }}"
+        publishing_profile:
+          end_of_life_date: "{{ promote_eol_date }}"
+          exclude_from_latest: no
+          replica_count: 1
+          storage_account_type: Standard_LRS
+          target_regions:
+            - name: "East US 2"
+              regionalReplicaCount: 1
+              storageAccountType: Standard_LRS
+            - name: "Central US"
+              regionalReplicaCount: 1
+              storageAccountType: Standard_LRS
+        append_tags: yes
+        tags:
+          ao-deployment: packer
+          image_content: "{{ image_os }}"
+          gold_image: "{{ image_os }}"
+
+    - name: Setting deletion date to 90 days prior to today
+      set_fact:
+        deletion_date: "{{ lookup('pipe','date \"+%Y-%m-%d\" -d \"90 days ago\"') }}"
+
+    - name: Getting {{ image_os }} image versions older than {{ deletion_date }}
+      set_fact:
+        expired_versions: "{{ gallery_image_versions | json_query(\"versions[?publishing_profile.publishedDate<`\" + deletion_date + \"`]\") }}"
+
+    - name: Expired {{ image_os }} image versions ({{ expired_versions|length }} found)
+      debug:
+        var: expired_versions
+      when:
+        - expired_versions is defined
+        - show_affected_images|bool
+
+    - name: Deleting expired gallery image versions of {{ image_os }} older than {{ deletion_date }}
+      azure_rm_galleryimageversion:
+        client_id: "{{ azure_client_id }}"
+        secret: "{{ azure_client_secret }}"
+        subscription_id: "{{ azure_subscription_id }}"
+        tenant: "{{ azure_tenant_id }}"
+        resource_group: "{{ azure_sig_resource_group }}"
+        gallery_name: "{{ azure_image_gallery }}"
+        gallery_image_name: "{{ image_os }}"
+        name: "{{ item.name }}"
+        state: absent
+      loop: "{{ expired_versions }}"
+      when: expired_versions is defined

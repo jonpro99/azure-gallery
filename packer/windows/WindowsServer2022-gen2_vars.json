@@ -1,0 +1,6 @@
+{
+    "windows_version": "WindowsServer2022-gen2",
+    "azure_image_offer": "WindowsServer",
+    "azure_image_sku": "2022-datacenter-g2",
+    "azure_image_publisher": "MicrosoftWindowsServer"
+}

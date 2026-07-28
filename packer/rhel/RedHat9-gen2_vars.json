@@ -1,0 +1,6 @@
+{
+    "rhel_version": "9-gen2",
+    "azure_image_offer": "RHEL",
+    "azure_image_sku": "92-gen2",
+    "azure_image_publisher": "RedHat"
+}

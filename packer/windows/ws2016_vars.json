@@ -1,0 +1,5 @@
+{
+    "windows_version": "2016-gen2",
+    "azure_image_offer": "Windows",
+    "azure_image_sku": "2019-gen2"
+}

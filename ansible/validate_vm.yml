@@ -1,0 +1,29 @@
+---
+- name: Validate a built VM
+  hosts: all
+  gather_facts: False
+
+  vars:
+    - PACKER_DIR: "{{ lookup('env', 'PACKER_DIR') }}"
+    - IMAGE_OS: "{{ lookup('env', 'IMAGE_OS') }}"
+    - validation_stage: "provisioning"
+
+  tasks:
+    - name: "Include Windows Validation Role"
+      set_fact:
+        os_platform: "windows"
+      when: '"ws20" in IMAGE_OS'
+
+    - name: "Include Linux Validation Role"
+      set_fact:
+        os_platform: "linux"
+      when: '"rhel" in IMAGE_OS'
+
+    - include_role:
+        name: "{{ PACKER_DIR }}/setup/ansible_collections/provisioning/{{ os_platform }}/roles/validation"
+
+    - name: "Output Results to Local File"
+      copy:
+        content: "{{ results }}"
+        dest: results.json
+      delegate_to: localhost

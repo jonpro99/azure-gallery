@@ -1,0 +1,144 @@
+---
+- name: Create Azure VM
+  hosts: localhost
+  connection: local
+  gather_facts: False
+
+  vars:
+    azure_client_id: "{{ lookup('env', 'AZURE_CLIENT_ID') }}"
+    azure_client_secret: "{{ lookup('env', 'AZURE_CLIENT_SECRET') }}"
+    azure_subscription_id: "{{ lookup('env', 'AZURE_SUBSCRIPTION_ID') }}"
+    azure_tenant_id: "{{ lookup('env', 'AZURE_TENANT_ID') }}"
+    azure_region: "{{ lookup('env', 'AZURE_REGION') }}"
+    azure_vnet: "{{ lookup('env', 'AZURE_VNET') }}"
+    azure_subnet: "{{ lookup('env', 'AZURE_SUBNET') }}"
+    azure_sig_resource_group: "{{ lookup('env', 'AZURE_SIG_RESOURCE_GROUP') }}"
+    azure_vnet_resource_group: "{{ lookup('env', 'AZURE_VNET_RESOURCE_GROUP') }}"
+    azure_image_gallery: "{{ lookup('env', 'AZURE_IMAGE_GALLERY') }}"
+    image_os: "{{ lookup('env', 'IMAGE_OS') }}"
+    azure_image_version: "{{ lookup('env', 'AZURE_IMAGE_VERSION') }}"
+    azure_vm_user: "{{ lookup('env', 'WINRM_AZURE_USERNAME') }}"
+    azure_vm_password: "{{ lookup('env', 'WINRM_PROVISIONING_PASSWORD') }}"
+    enable_winrm_script: "Invoke-Expression -Command ((New-Object System.Net.WebClient).DownloadString('http://10.12.144.70:8080/windows/scripts/enable_winrm.ps1'))"
+
+  tasks:
+    - name: Creating unique ID
+      set_fact:
+        temp_resource: "pkr-tmp-{{ 999 | random }}"
+
+    - name: Creating resource group {{ temp_resource }}-rg
+      azure_rm_resourcegroup:
+        client_id: "{{ azure_client_id }}"
+        secret: "{{ azure_client_secret }}"
+        subscription_id: "{{ azure_subscription_id }}"
+        tenant: "{{ azure_tenant_id }}"
+        name: "{{ temp_resource }}-rg"
+        location: "{{ azure_region }}"
+        tags:
+          ao-deployment: packer
+
+    - name: Getting version {{ azure_image_version }} of {{ image_os }} gallery image
+      azure_rm_galleryimageversion_info:
+        client_id: "{{ azure_client_id }}"
+        secret: "{{ azure_client_secret }}"
+        subscription_id: "{{ azure_subscription_id }}"
+        tenant: "{{ azure_tenant_id }}"
+        resource_group: "{{ azure_sig_resource_group }}"
+        gallery_name: "{{ azure_image_gallery }}"
+        gallery_image_name: "{{ image_os }}"
+        name: "{{ azure_image_version }}"
+      register: gallery_image
+
+    - name: CREATE AZURE VM
+      block:
+        - name: Creating VM {{ temp_resource }}-vm
+          azure_rm_virtualmachine:
+            client_id: "{{ azure_client_id }}"
+            secret: "{{ azure_client_secret }}"
+            subscription_id: "{{ azure_subscription_id }}"
+            tenant: "{{ azure_tenant_id }}"
+            resource_group: "{{ temp_resource }}-rg"
+            name: "{{ temp_resource }}-vm"
+            location: "{{ azure_region }}"
+            vm_size: Standard_B2s
+            admin_username: "{{ azure_vm_user }}"
+            admin_password: "{{ azure_vm_password }}"
+            virtual_network_resource_group: "{{ azure_vnet_resource_group }}"
+            virtual_network_name: "{{ azure_vnet }}"
+            subnet_name: "{{ azure_subnet }}"
+            public_ip_allocation_method: Disabled
+            os_type: "{{ 'Windows' if 'win' in image_os else 'Linux' }}"
+            managed_disk_type: "Standard_LRS"
+            image:
+              id: "{{ gallery_image.versions.id }}"
+            tags:
+              ao-deployment: packer
+          register: azure_vm_info
+      rescue:
+        - name: Deleting resource group {{ temp_resource }}-rg along with all of its associated resources
+          azure_rm_resourcegroup:
+            client_id: "{{ azure_client_id }}"
+            secret: "{{ azure_client_secret }}"
+            subscription_id: "{{ azure_subscription_id }}"
+            tenant: "{{ azure_tenant_id }}"
+            name: "{{ temp_resource }}-rg"
+            force_delete_nonempty: yes
+            state: absent
+
+        - fail:
+            msg: "AN ERROR OCCURRED CREATING THE AZURE VM. ALL TEMPORARY AZURE RESOURCES WERE DELETED."
+
+    - name: IP address of {{ temp_resource }}-vm
+      debug:
+        msg: "Private IP Address - {{ azure_vm_info.ansible_facts.azure_vm.properties.networkProfile.networkInterfaces.0.properties.ipConfigurations.0.properties.privateIPAddress }}"
+
+    - name: SETUP WINRM AND CREATE WINDOWS SERVER INVENTORY
+      block:
+        - name: Creating VM extension {{ temp_resource }}-ext for {{ temp_resource }}-vm to enable HTTPS WinRM listener
+          azure_rm_virtualmachineextension:
+            client_id: "{{ azure_client_id }}"
+            secret: "{{ azure_client_secret }}"
+            subscription_id: "{{ azure_subscription_id }}"
+            tenant: "{{ azure_tenant_id }}"
+            name: "{{ temp_resource }}-ext"
+            resource_group: "{{ temp_resource }}-rg"
+            virtual_machine_name: "{{ temp_resource }}-vm"
+            publisher: Microsoft.Compute
+            virtual_machine_extension_type: CustomScriptExtension
+            type_handler_version: "1.10"
+            settings: '{"commandToExecute": "powershell.exe -ExecutionPolicy ByPass {{ enable_winrm_script }}"}'
+            auto_upgrade_minor_version: true
+
+        - name: Waiting for WinRM port to come online
+          wait_for:
+            port: 5986
+            host: '{{ azure_vm_info.ansible_facts.azure_vm.properties.networkProfile.networkInterfaces.0.properties.ipConfigurations.0.properties.privateIPAddress }}'
+            timeout: 600
+      rescue:
+        - name: Deleting resource group {{ temp_resource }}-rg along with all of its associated resources
+          azure_rm_resourcegroup:
+            client_id: "{{ azure_client_id }}"
+            secret: "{{ azure_client_secret }}"
+            subscription_id: "{{ azure_subscription_id }}"
+            tenant: "{{ azure_tenant_id }}"
+            name: "{{ temp_resource }}-rg"
+            force_delete_nonempty: yes
+            state: absent
+
+        - fail:
+            msg: "AN ERROR OCCURRED CONFIGURING WINRM FOR THE WINDOWS AZURE VM. ALL TEMPORARY AZURE RESOURCES WERE DELETED."
+      when: "'ws20' in image_os"
+
+    - name: Creating inventory file
+      ansible.builtin.copy:
+        content: |
+          [all]
+          {{ azure_vm_info.ansible_facts.azure_vm.properties.networkProfile.networkInterfaces.0.properties.ipConfigurations.0.properties.privateIPAddress }}
+
+          [all:vars]
+          ansible_user={{ azure_vm_user }}
+          ansible_ssh_pass={{ azure_vm_password }}
+          local_user="{{ azure_vm_user }}"
+          local_password="{{ azure_vm_password }}"
+          temp_resource={{ temp_resource }}
+        dest: inventory.ini

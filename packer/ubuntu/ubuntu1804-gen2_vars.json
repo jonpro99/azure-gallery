@@ -1,0 +1,5 @@
+{
+    "ubuntu_version": "1804-gen2",
+    "azure_image_offer": "UbuntuServer",
+    "azure_image_sku": "18_04-lts-gen2"
+}

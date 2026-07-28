@@ -1,0 +1,23 @@
+---
+- name: Delete Azure VM
+  hosts: localhost
+  connection: local
+  gather_facts: no
+
+  vars:
+    azure_client_id: "{{ lookup('env', 'AZURE_CLIENT_ID') }}"
+    azure_client_secret: "{{ lookup('env', 'AZURE_CLIENT_SECRET') }}"
+    azure_subscription_id: "{{ lookup('env', 'AZURE_SUBSCRIPTION_ID') }}"
+    azure_tenant_id: "{{ lookup('env', 'AZURE_TENANT_ID') }}"
+    azure_vnet_resource_group: "{{ lookup('env', 'AZURE_VNET_RESOURCE_GROUP') }}"
+
+  tasks:
+    - name: Deleting resource group {{ temp_resource }}-rg along with all of its associated resources
+      azure_rm_resourcegroup:
+        client_id: "{{ azure_client_id }}"
+        secret: "{{ azure_client_secret }}"
+        subscription_id: "{{ azure_subscription_id }}"
+        tenant: "{{ azure_tenant_id }}"
+        name: "{{ temp_resource }}-rg"
+        force_delete_nonempty: yes
+        state: absent

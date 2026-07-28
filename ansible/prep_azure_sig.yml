@@ -1,0 +1,66 @@
+---
+- name: Preparing Azure shared image gallery
+  hosts: localhost
+  connection: local
+  gather_facts: no
+
+  vars:
+    azure_client_id: "{{ lookup('env', 'AZURE_CLIENT_ID') }}"
+    azure_client_secret: "{{ lookup('env', 'AZURE_CLIENT_SECRET') }}"
+    azure_subscription_id: "{{ lookup('env', 'AZURE_SUBSCRIPTION_ID') }}"
+    azure_tenant_id: "{{ lookup('env', 'AZURE_TENANT_ID') }}"
+    azure_region: "{{ lookup('env', 'AZURE_REGION') }}"
+    azure_sig_resource_group: "{{ lookup('env', 'AZURE_SIG_RESOURCE_GROUP') }}"
+    azure_image_gallery: "{{ lookup('env', 'AZURE_IMAGE_GALLERY') }}"
+    os_platform: "{{ lookup('env', 'PACKER_VARS') }}"
+    git_branch: "{{ lookup('env', 'GIT_BRANCH') }}"
+
+  tasks:
+    - name: Ensuring Azure resource group {{ azure_sig_resource_group }} exists
+      azure_rm_resourcegroup:
+        client_id: "{{ azure_client_id }}"
+        secret: "{{ azure_client_secret }}"
+        subscription_id: "{{ azure_subscription_id }}"
+        tenant: "{{ azure_tenant_id }}"
+        name: "{{ azure_sig_resource_group }}"
+        location: "{{ azure_region }}"
+        tags:
+          ao-deployment: packer
+
+    - name: Saving operating system
+      set_fact:
+        operating_system: "{{ os_platform.split('_')[0]|lower }}"
+
+    - name: Ensuring Azure shared image gallery {{ azure_image_gallery }} exists
+      azure_rm_gallery:
+        client_id: "{{ azure_client_id }}"
+        secret: "{{ azure_client_secret }}"
+        subscription_id: "{{ azure_subscription_id }}"
+        tenant: "{{ azure_tenant_id }}"
+        resource_group: "{{ azure_sig_resource_group }}"
+        name: "{{ azure_image_gallery }}"
+        location: "{{ azure_region }}"
+        description: DHTS managed shared image gallery
+        tags:
+          ao-deployment: packer
+
+    - name: Ensuring Azure gallery image definition for {{ operating_system }}-{{ git_branch }} exists
+      azure_rm_galleryimage:
+        client_id: "{{ azure_client_id }}"
+        secret: "{{ azure_client_secret }}"
+        subscription_id: "{{ azure_subscription_id }}"
+        tenant: "{{ azure_tenant_id }}"
+        resource_group: "{{ azure_sig_resource_group }}"
+        gallery_name: "{{ azure_image_gallery }}"
+        name: "{{ operating_system }}-{{ git_branch }}"
+        hypervgeneration: V2
+        location: "{{ azure_region }}"
+        os_type: "{{ 'windows' if 'win' in operating_system else 'linux' }}"
+        os_state: generalized
+        identifier:
+          publisher: dhts
+          offer: "{{ operating_system }}"
+          sku: "{{ git_branch }}"
+        tags:
+          ao-deployment: packer
+
