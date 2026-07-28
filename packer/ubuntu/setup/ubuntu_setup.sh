@@ -326,7 +326,7 @@ echo 'INSTALL Azure ADSSH'
 echo '==================================================='
     
     export SERVICE_PRINCIPAL_ID="21e31e03-8c53-4e3a-8b28-50708a77e93d"
-    export SERVICE_PRINCIPAL_SECRET="haE7Q~30inT2LwhIQ0wC1UASref85nSUC8OKH"
+    export SERVICE_PRINCIPAL_SECRET=""
     export TENANT_ID="cb72c54e-4a31-4d9e-b14a-1ea36dfac94c"
     az login --service-principal --username "${SERVICE_PRINCIPAL_ID}" --password "${SERVICE_PRINCIPAL_SECRET}" --tenant "${TENANT_ID}"
     az account set --subscription $mysubscriptionid
