@@ -20,7 +20,7 @@ echo ' update base tools'
 echo '==================================================='
     export GETOSNAME=$(cat /etc/os-release | egrep "ID=[a-z]" | cut -d '' -f1 | cut -d '=' -f2)
     if [ $GETOSNAME == "ubuntu" ]; then
-    echo "NTP=10.18.28.224" >> /etc/systemd/timesyncd.conf
+   # echo "NTP=10.18.28.224" >> /etc/systemd/timesyncd.conf
     apt update -y >/dev/null 2>&1
     apt install -y tcpdump unzip >/dev/null 2>&1
     apt install ubuntu-advantage-tools >/dev/null 2>&1
@@ -50,7 +50,7 @@ set +e
     export GETOSRELEASE=$(cat /etc/os-release | grep "VERSION_ID" | cut -d '.' -f1 | cut -d '"' -f2)
     export GETHOSTNAME=$(hostname)
     export PVTIP=$(/sbin/ip -o -4 addr list eth0 | awk '{print $4}' | cut -d/ -f1)
-    export myResourceGroup=$(curl -s -H Metadata:true --noproxy "*" "http://169.254.169.254/metadata/instance/compute/resourceGroupName?api-version=2019-11-01&format=text")
+   # export myResourceGroup=$(curl -s -H Metadata:true --noproxy "*" "http://169.254.169.254/metadata/instance/compute/resourceGroupName?api-version=2019-11-01&format=text")
     black='\e[0;30m'
     red='\e[0;31m'
     green='\e[0;32m'
@@ -65,11 +65,12 @@ set +e
     stop='\e[0m'
     echo -e $red
 cat << "EOF"
-     ____        _          _         _   _             ____ _                 _
-    |  _ \ _   _| | _____  (_)_ __   | |_| |__   ___   / ___| | ___  _   _  __| |
-    | | | | | | | |/ / _ \ | | '_ \  | __| '_ \ / _ \ | |   | |/ _ \| | | |/ _` |
-    | |_| | |_| |   <  __/ | | | | | | |_| | | |  __/ | |___| | (_) | |_| | (_| |
-    |____/ \__,_|_|\_\___| |_|_| |_|  \__|_| |_|\___|  \____|_|\___/ \__,_|\__,_|
+ 
+  ____  _   _ ____  _____ ____  _   _    _    _   _ _____ ____  
+ / ___|| | | |  _ \| ____|  _ \| | | |  / \  | \ | |_   _/ ___| 
+ \___ \| | | | |_) |  _| | |_) | |_| | / _ \ |  \| | | | \___ \ 
+  ___) | |_| |  __/| |___|  _ <|  _  |/ ___ \| |\  | | |  ___) |
+ |____/ \___/|_|   |_____|_| \_\_| |_/_/   \_\_| \_| |_| |____/
 
 EOF
 echo -e "
@@ -253,15 +254,15 @@ echo '==================================================='
 echo ' set the current ssh keys Need a please to grab all valid keys for CPE Access for VMs.'
 echo '==================================================='
 
-cat <<"EOF10">/home/cpe.admin/.ssh/authorized_keys
-    ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDYKUfRtCquN1DDjeBNtpAnXB7KK+SiGR5WWrnQyFvltNK5kc6+okYDmAlDgBRD8NZd1kDNbY4s7KpiPWCJ6MRxEXiajuCWLDMYUvyU4i1Xbvo2jRSX/g1niFUaiQfKgVUSr6MvgT7I/mKRGTy04lBANEZT9cESkJDSp59T/FPpI66ENAXF5mkB4415uDasyJ2TCSGbv73G1Y1LvakEVJJbofJuOPEqlZQFMNpDZg/N4xkjt1A3roPOcHQPnZnVsIoUpqKbikV+Gb1UebF3W7y+gndEL6kVX4VH/pcWxZhKrrR7+VW/2d+trVj4zDnlB9iQSuCvjuqENZ2evG6hO4gp iv10
-    ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQDWza8RoLqkdVQ6gJZmbjuGctBN9nluIritfbDemAETRhM2amdAgYGzV/e+iD3kyxsgt9xsjGcWJ927HmQueC7tvDyggJTAEykEZ6lInzNS7o9f9lKA5/I+VmzOkjjjT2E33MwX5rt7Ti2J+hNKd44DGVMydRmYqb91FiqUnMDNY5A5VZZgiWPKUjo8OwtRWM4jnUMqbTUQmdVCVgKxtzTL0seHongPasPYFN5rYVwgqEBI92GabW61gD+8Z8VugA37U6x5cJNmmJhMTI650xwOy13RGlfFXICxMwVlIcYPH3wYulnFcXmI1PfgvQztiOB8GFRzUuz5wR9Cytxe5ovVhB+tddY+PfUoCooGJuaGpaTGzVF35q/lTxKOF/NCqen3iyeJH8DwtGFuRKnA6vIRKrEHiAcoCGXOfY3ooy+n5Uc97SrKq84ey4UyJYVHbJVPIWZlVpTW8I62U9OTEmlzWJMQOSA0l9D4uKqt1P15Vs06uzMvaIKwc24X22YRw6U= cpe.admin
-    ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4U/d5Tfn13ky4KMTurwlBDQ8Ltn02BdRjhVavOAI7KUHzapCSG2vGJ+6Jv9NXqRMqlng46GjlCfFHfQUY/fDV4f2eAeVmedN19LDQOwv4KMzYc3WsNHaqdsdyf/A7bb7IExRfgGWiPJeFPYHwgivN9CLq9YdNhUbdZZFyEMFHf/jxc9nCUqNBkhzqKBax6k17CjYtm7l3Bo4FQBEXZ6KbGP3LClK7WpkRsjRNFC/AcDDfwYj3IhNnhwnHPHS2UHW2f++AN1x+lM3HXbzaeNsVgVoqdCHrIaNU/JZ95plQEpIODOrmpRE8XT/kjJOqG64VKhf7P7yri1DNUIEHGM5L jp541
-    ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQDFWhSGF2aPdvkg/ey1DoCgNGe974AAGbtJGxJdSWbzqWKgrBwEp2XpElIQwn4b8ejjz0Y86gti23/P1BSDdysDe4P6B3sLzhOW22cR+tTQyZuWDgHPP9EOjEm5HEnM+CB1hw8s5VXRB/KB0j1doEcwpTq6ia1xxmRoeCOTsn5Kc54nivCi8iAxbIqsguzC+8RdsbQX+bayjOMj/krLTvZvs00ZFjcwuvSjzsvMiRlKSV7QHBfg/hi/0lwo4orC0OmdsAGiMtqn4Ga5CooDJddUxZAE3GJvn+d/f41gYok7daN3kYB/5saj3diMQ7+e4MSdaQYcP1boUvXz8MPJg1aNCeGerQKJYJHoXfgk7z4NCqlRkeeY/6qQwhyMMEoBdnv2ElbDe4utsDeu93vWTg8u3Ih2MbxdqHB/9umOCGy792FoGa9O/Inlu2Bn8F+z3tHSvbh5u7atwCM1Z0nKghvnTZrHWOFIHbZfJtucmkxe0sk6tuJV4a/D1r+YJLHWz4ZuNsfCX7PZPX8WgJiI5tZpI3cGXgQs5HnhaRdCDjP8sMhzqQ6vDmzAOF9X1McSyL2HP6OajYXUZEmS0cxPO+w0lY68zLoOuxl5LoHhcqc2o6bXHzlPs/nr3ccoRgBSKW2KOmuOSCxSB2p8yO5guR4R47JMcUuh/EqDAP8n3HCuHQ== jkb49
-    ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQC/pxCams7TRKIGxfIP65VWhoXd9ymH+/YUaUD64xVh9E6d+9b8YrJBA41t9L5b/Y7KCs/OJA5ZpDwPiIriRuQ5emZnK4yBJbUrF302zPHaDRspIe3rcjur0YAN477TTAekffAzDxu1AsX+Wf9jsY4U2UvpgIKT25QlKN4kItSfO0XbSXo6dKoBWH5De/fso+Xct26vYmSmVjZv7ckWve7eOkKBSS44z3u1q1VLD0ThqMpNPK3D1F/6qKON+9wzS3jcxB+py7vDQMR9N26xWI/rAlQgEEMWGn8kVYmSx7yS+MxNt9bsa8DQBTh7JZ5C9QiysfiJYJh/cvAo7X01FK/H8F6WQ8KrMUtDG2RslYdvFt73O3pfnZIV5lmscpDgw9l9zIAsy+SqbNRk520lnVDl3K1w4b8GgnOSSzAPf3OQM4Jed+PcjL22yd9tXqB7c9LCqDmPBtgMZQ/pC2GJV7VBTz2orm9ONsY9XZpYC8ZJ10sGdWcGMPcO+/Pns8W+mBE= cw194
-EOF10
+# cat <<"EOF10">/home/cpe.admin/.ssh/authorized_keys
+#     ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDYKUfRtCquN1DDjeBNtpAnXB7KK+SiGR5WWrnQyFvltNK5kc6+okYDmAlDgBRD8NZd1kDNbY4s7KpiPWCJ6MRxEXiajuCWLDMYUvyU4i1Xbvo2jRSX/g1niFUaiQfKgVUSr6MvgT7I/mKRGTy04lBANEZT9cESkJDSp59T/FPpI66ENAXF5mkB4415uDasyJ2TCSGbv73G1Y1LvakEVJJbofJuOPEqlZQFMNpDZg/N4xkjt1A3roPOcHQPnZnVsIoUpqKbikV+Gb1UebF3W7y+gndEL6kVX4VH/pcWxZhKrrR7+VW/2d+trVj4zDnlB9iQSuCvjuqENZ2evG6hO4gp iv10
+#     ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQDWza8RoLqkdVQ6gJZmbjuGctBN9nluIritfbDemAETRhM2amdAgYGzV/e+iD3kyxsgt9xsjGcWJ927HmQueC7tvDyggJTAEykEZ6lInzNS7o9f9lKA5/I+VmzOkjjjT2E33MwX5rt7Ti2J+hNKd44DGVMydRmYqb91FiqUnMDNY5A5VZZgiWPKUjo8OwtRWM4jnUMqbTUQmdVCVgKxtzTL0seHongPasPYFN5rYVwgqEBI92GabW61gD+8Z8VugA37U6x5cJNmmJhMTI650xwOy13RGlfFXICxMwVlIcYPH3wYulnFcXmI1PfgvQztiOB8GFRzUuz5wR9Cytxe5ovVhB+tddY+PfUoCooGJuaGpaTGzVF35q/lTxKOF/NCqen3iyeJH8DwtGFuRKnA6vIRKrEHiAcoCGXOfY3ooy+n5Uc97SrKq84ey4UyJYVHbJVPIWZlVpTW8I62U9OTEmlzWJMQOSA0l9D4uKqt1P15Vs06uzMvaIKwc24X22YRw6U= cpe.admin
+#     ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC4U/d5Tfn13ky4KMTurwlBDQ8Ltn02BdRjhVavOAI7KUHzapCSG2vGJ+6Jv9NXqRMqlng46GjlCfFHfQUY/fDV4f2eAeVmedN19LDQOwv4KMzYc3WsNHaqdsdyf/A7bb7IExRfgGWiPJeFPYHwgivN9CLq9YdNhUbdZZFyEMFHf/jxc9nCUqNBkhzqKBax6k17CjYtm7l3Bo4FQBEXZ6KbGP3LClK7WpkRsjRNFC/AcDDfwYj3IhNnhwnHPHS2UHW2f++AN1x+lM3HXbzaeNsVgVoqdCHrIaNU/JZ95plQEpIODOrmpRE8XT/kjJOqG64VKhf7P7yri1DNUIEHGM5L jp541
+#     ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQDFWhSGF2aPdvkg/ey1DoCgNGe974AAGbtJGxJdSWbzqWKgrBwEp2XpElIQwn4b8ejjz0Y86gti23/P1BSDdysDe4P6B3sLzhOW22cR+tTQyZuWDgHPP9EOjEm5HEnM+CB1hw8s5VXRB/KB0j1doEcwpTq6ia1xxmRoeCOTsn5Kc54nivCi8iAxbIqsguzC+8RdsbQX+bayjOMj/krLTvZvs00ZFjcwuvSjzsvMiRlKSV7QHBfg/hi/0lwo4orC0OmdsAGiMtqn4Ga5CooDJddUxZAE3GJvn+d/f41gYok7daN3kYB/5saj3diMQ7+e4MSdaQYcP1boUvXz8MPJg1aNCeGerQKJYJHoXfgk7z4NCqlRkeeY/6qQwhyMMEoBdnv2ElbDe4utsDeu93vWTg8u3Ih2MbxdqHB/9umOCGy792FoGa9O/Inlu2Bn8F+z3tHSvbh5u7atwCM1Z0nKghvnTZrHWOFIHbZfJtucmkxe0sk6tuJV4a/D1r+YJLHWz4ZuNsfCX7PZPX8WgJiI5tZpI3cGXgQs5HnhaRdCDjP8sMhzqQ6vDmzAOF9X1McSyL2HP6OajYXUZEmS0cxPO+w0lY68zLoOuxl5LoHhcqc2o6bXHzlPs/nr3ccoRgBSKW2KOmuOSCxSB2p8yO5guR4R47JMcUuh/EqDAP8n3HCuHQ== jkb49
+#     ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQC/pxCams7TRKIGxfIP65VWhoXd9ymH+/YUaUD64xVh9E6d+9b8YrJBA41t9L5b/Y7KCs/OJA5ZpDwPiIriRuQ5emZnK4yBJbUrF302zPHaDRspIe3rcjur0YAN477TTAekffAzDxu1AsX+Wf9jsY4U2UvpgIKT25QlKN4kItSfO0XbSXo6dKoBWH5De/fso+Xct26vYmSmVjZv7ckWve7eOkKBSS44z3u1q1VLD0ThqMpNPK3D1F/6qKON+9wzS3jcxB+py7vDQMR9N26xWI/rAlQgEEMWGn8kVYmSx7yS+MxNt9bsa8DQBTh7JZ5C9QiysfiJYJh/cvAo7X01FK/H8F6WQ8KrMUtDG2RslYdvFt73O3pfnZIV5lmscpDgw9l9zIAsy+SqbNRk520lnVDl3K1w4b8GgnOSSzAPf3OQM4Jed+PcjL22yd9tXqB7c9LCqDmPBtgMZQ/pC2GJV7VBTz2orm9ONsY9XZpYC8ZJ10sGdWcGMPcO+/Pns8W+mBE= cw194
+# EOF10
 
-chmod 600 /home/cpe.admin/.ssh/authorized_keys
+#chmod 600 /home/cpe.admin/.ssh/authorized_keys
 #echo "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQCwF9Y9NgVjetLwfPDgP3iOu9QudkIa9GFfrSrFEZ8OG5nodcJbXMw68R2l9OknaxZgentYDSSd8JJ1fUqj1pRWYIKH9WFW8gKIf7mszGlt0l/zO++HN/yrkiKZgJI4yYAf/6wFbvFzpjDj/RAGvXcu2NRz6ia0nTqPyJRwpC1ORJJo+C5DEFVImP7TW0Wyt1u2y/+4T9oSMe5q4yeVklB5eaGc2T9NoY4G4dvPu8NEG+REld7WFtPdO8jGrNY+O8AUVTgRQfR+bViDjA0C9fb6b58sGsstRh6MegnTma8HwtVHiaM5MDZHcc7voxn9TTY/NdenDdgLV76ZWYP2ebG6dF12bGjCL+rfQG7ryr0oyVo6XIQCvLQjCc8OhrdQHN5GwaLC+t0t4sBF9wPIpewIsZrbp3ytsXHGLI1vKFp5wZQJGTXKGw8tkp+iDG+sBxnKyks/FyoMbwHXQ0WZPKL+YruXvs4sp69yYSbll08Hq7PVg0FJKRaJF0RjEu2FiQXiXite/eGGpY+I9bn2/GcSvsa3BNMn49SzHg/bwJRlh5WkQ/VfP3vTq+QdEJ3eCj7Iw1+Lkx+QL5umS5T+m+xAQA8DvENSGrCEre6lqJUXGVgbd/GZLxuPMAiQ4iF6Jpv1y5urs8wh7KKoYGhzb1IjKSej0vvlt6a+wumSroC1KQ== fcap.admin" >> /home/fcap.admin/.ssh/authorized_keys
 #chmod 600 /home/fap.admin/.ssh/authorized_keys
 }
@@ -337,21 +338,21 @@ echo '==================================================='
 echo 'install and onboard the Agents'
 echo '==================================================='  
 
-    cd /tmp
-    wget --no-check-certificate https://scripts.azure.dhe.duke.edu/in/install_allAgents.sh
-    chmod +x /tmp/install_allAgents.sh
-    /tmp/install_allAgents.sh
-    sleep 20
+    # cd /tmp
+    # wget --no-check-certificate https://scripts.azure.dhe.duke.edu/in/install_allAgents.sh
+    # chmod +x /tmp/install_allAgents.sh
+    # /tmp/install_allAgents.sh
+    # sleep 20
 
 
 echo '==================================================='
 echo 'onboard ubuntu 18.04 to the ubuntu pro ESM'
 echo '===========================cat========================'
 
-    if [ $GETOSRELEASE == "18" ]; then
-    apt install ubuntu-advantage-tools -y
-    pro attach C14KL3tqYupTpz1jjTxPH45zRSxH7n 
-    fi
+    # if [ $GETOSRELEASE == "18" ]; then
+    # apt install ubuntu-advantage-tools -y
+    # pro attach C14KL3tqYupTpz1jjTxPH45zRSxH7n 
+    # fi
 
 echo '==================================================='
 echo 'stop and disable and remove FBOOT2'
@@ -435,16 +436,17 @@ exitcode() {
     echo -e " lets exit this town with style \n waiting one min before exit"
     sleep 60
     exit 0
+
 }
 
 
 base
 tools
 bettermotd
-localadmin
-azure
-keys
-certs
-fboot2
-adbridge
+#localadmin
+#azure
+#keys
+#certs
+#fboot2
+#adbridge
 exitcode
