@@ -230,8 +230,8 @@ cat <<"EOF9">/etc/adbridge.sh
         #Setting up perams
         export HOSTNAME=$(hostname)
         export DOMAINNAME='dhe.duke.edu'
-        export DOMAINUSER='svc_DHTSDeploy'
-        export DOMAINPASS='Wh@tG03sUpMu$tCom3D0wn!'
+        export DOMAINUSER=
+        export DOMAINPASS='
         echo "###################################################################"
         echo '==================================================='
         echo -n "Joining $HOSTNAME.$DOMAINNAME to Active Directory $DOMAINNAME in OU \"OU=DHTSIS,OU=Servers,DC=dhe,DC=duke,DC=edu\" with NetID $DOMAINUSER \n\n"
